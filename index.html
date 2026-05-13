@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mô phỏng Selection Sort - Chuyên nghiệp</title>
+    <style>
+        /* --- CSS BIẾN MÀU SẮC (THEME) --- */
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-main: #f8fafc;
+            --text-dim: #94a3b8;
+            --primary: #a855f7;   /* Tím: Chỉ số i hiện tại */
+            --secondary: #3b82f6; /* Xanh dương: Đang so sánh */
+            --accent: #eab308;    /* Vàng: Phần tử nhỏ nhất tìm thấy */
+            --danger: #ef4444;    /* Đỏ: Đang hoán đổi */
+            --success: #22c55e;   /* Xanh lá: Đã sắp xếp xong */
+            --default: #475569;   /* Xám: Mặc định/Chưa sắp xếp */
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Inter', 'Segoe UI', Roboto, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 20px;
+        }
+
+        /* --- HEADER & ĐIỀU KHIỂN --- */
+        header {
+            grid-column: span 2;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        h1 { margin: 0; font-weight: 700; letter-spacing: 1px; color: var(--primary); }
+
+        .toolbar {
+            grid-column: span 2;
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 16px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            align-items: flex-end;
+            justify-content: center;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .input-group { display: flex; flex-direction: column; gap: 8px; }
+        .input-group label { font-size: 11px; color: var(--text-dim); text-transform: uppercase; font-weight: bold; }
+
+        input[type="text"] {
+            background: var(--bg-color);
+            border: 1px solid var(--default);
+            color: white;
+            padding: 10px;
+            border-radius: 6px;
+            width: 220px;
+            outline: none;
+        }
+
+        input[type="text"]:focus { border-color: var(--primary); }
+
+        button {
+            cursor: pointer;
+            border: none;
+            border-radius: 6px;
+            padding: 10px 18px;
+            font-weight: 600;
+            transition: all 0.2s;
+            background: var(--default);
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        button:hover { opacity: 0.9; transform: translateY(-1px); }
+        button:active { transform: translateY(0); }
+        button:disabled { opacity: 0.3; cursor: not-allowed; transform: none; }
+
+        .btn-start { background: var(--success); }
+        .btn-pause { background: var(--accent); color: #000; }
+        .btn-reset { background: var(--danger); }
+
+        /* --- KHU VỰC TRỰC QUAN (BARS) --- */
+        .visual-area {
+            background: var(--card-bg);
+            border-radius: 16px;
+            height: 450px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            padding: 30px;
+            gap: 6px;
+            position: relative;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .bar {
+            flex: 1;
+            max-width: 50px;
+            transition: height 0.3s ease, background-color 0.3s ease;
+            border-radius: 6px 6px 2px 2px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            font-size: 12px;
+            font-weight: bold;
+            color: white;
+            padding-top: 8px;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+        }
+
+        /* --- BẢNG ĐIỀU KHIỂN BÊN PHẢI --- */
+        .side-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .panel-card {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 16px;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .panel-card h3 { margin: 0 0 15px 0; font-size: 14px; color: var(--text-dim); border-bottom: 1px solid #334155; padding-bottom: 8px; }
+
+        /* Thống kê */
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .stat-item { font-size: 22px; font-weight: 800; color: var(--text-main); }
+        .stat-label { font-size: 11px; color: var(--text-dim); text-transform: uppercase; }
+
+        /* Mã giả (Pseudocode) */
+        .code-container { font-family: 'Fira Code', monospace; font-size: 13px; line-height: 1.6; }
+        .code-line { padding: 2px 10px; border-radius: 4px; color: var(--text-dim); white-space: pre; }
+        .code-line.active { background: #334155; color: white; border-left: 4px solid var(--primary); }
+
+        /* Chú thích màu sắc */
+        .legend { display: grid; grid-template-columns: 1fr; gap: 10px; font-size: 13px; }
+        .legend-item { display: flex; align-items: center; gap: 10px; }
+        .dot { width: 14px; height: 14px; border-radius: 4px; }
+
+        /* Tốc độ */
+        input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer; }
+
+        /* Responsive */
+        @media (max-width: 950px) {
+            .container { grid-template-columns: 1fr; }
+            .side-panel { display: grid; grid-template-columns: 1fr 1fr; }
+        }
+        @media (max-width: 600px) {
+            .side-panel { grid-template-columns: 1fr; }
+            .toolbar { flex-direction: column; align-items: stretch; }
+            input[type="text"] { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>SELECTION SORT VISUALIZER</h1>
+    </header>
+
+    <div class="container">
+        <!-- Toolbar trên cùng -->
+        <div class="toolbar">
+            <div class="input-group">
+                <label>Mảng đầu vào (cách nhau bằng dấu phẩy)</label>
+                <input type="text" id="arrayInput" placeholder="Ví dụ: 45, 20, 80, 15, 60">
+            </div>
+            <div style="display: flex; gap: 8px;">
+                <button onclick="handleCustomInput()">Đặt mảng</button>
+                <button onclick="generateRandomArray()">Ngẫu nhiên</button>
+            </div>
+            
+            <div style="width: 1px; height: 40px; background: #334155; margin: 0 10px;"></div>
+            
+            <div style="display: flex; gap: 8px;">
+                <button class="btn-start" id="startBtn" onclick="startSorting()">Bắt đầu</button>
+                <button class="btn-pause" id="pauseBtn" onclick="togglePause()">Tạm dừng</button>
+                <button onclick="stepBackward()">Trước</button>
+                <button onclick="stepForward()">Sau</button>
+                <button class="btn-reset" onclick="resetSort()">Đặt lại</button>
+            </div>
+
+            <div class="input-group" style="width: 150px;">
+                <label>Tốc độ mô phỏng</label>
+                <input type="range" id="speedRange" min="50" max="1000" step="50" value="600">
+            </div>
+        </div>
+
+        <!-- Khu vực hiển thị cột -->
+        <div class="visual-area" id="visualizer">
+            <!-- Cột (bars) sẽ được JS tạo tại đây -->
+        </div>
+
+        <!-- Bảng thông tin bên phải -->
+        <div class="side-panel">
+            <!-- Thống kê -->
+            <div class="panel-card">
+                <h3>THỐNG KÊ</h3>
+                <div class="stats-grid">
+                    <div>
+                        <div class="stat-label">So sánh</div>
+                        <div id="statComparisons" class="stat-item">0</div>
+                    </div>
+                    <div>
+                        <div class="stat-label">Hoán đổi</div>
+                        <div id="statSwaps" class="stat-item">0</div>
+                    </div>
+                    <div>
+                        <div class="stat-label">Vòng lặp (i)</div>
+                        <div id="statIteration" class="stat-item">0 / 0</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chú thích -->
+            <div class="panel-card">
+                <h3>CHÚ THÍCH</h3>
+                <div class="legend">
+                    <div class="legend-item"><div class="dot" style="background:var(--primary)"></div> Chỉ số i hiện tại</div>
+                    <div class="legend-item"><div class="dot" style="background:var(--secondary)"></div> Đang so sánh (j)</div>
+                    <div class="legend-item"><div class="dot" style="background:var(--accent)"></div> Nhỏ nhất tạm thời (min)</div>
+                    <div class="legend-item"><div class="dot" style="background:var(--danger)"></div> Đang hoán đổi vị trí</div>
+                    <div class="legend-item"><div class="dot" style="background:var(--success)"></div> Phần tử đã sắp xếp xong</div>
+                    <div class="legend-item"><div class="dot" style="background:var(--default)"></div> Phần tử chưa sắp xếp</div>
+                </div>
+            </div>
+
+            <!-- Mã giả -->
+            <div class="panel-card">
+                <h3>MÃ GIẢ (PSEUDOCODE)</h3>
+                <div class="code-container">
+                    <div id="pseudo-0" class="code-line">for i from 0 to n-1:</div>
+                    <div id="pseudo-1" class="code-line">  min_idx = i</div>
+                    <div id="pseudo-2" class="code-line">  for j from i+1 to n:</div>
+                    <div id="pseudo-3" class="code-line">    if arr[j] < arr[min_idx]:</div>
+                    <div id="pseudo-4" class="code-line">      min_idx = j</div>
+                    <div id="pseudo-5" class="code-line">  swap(arr[i], arr[min_idx])</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * LOGIC THUẬT TOÁN & QUẢN LÝ TRẠNG THÁI
+         */
+        let originalArray = [];
+        let history = []; // Lưu lại mọi trạng thái để hỗ trợ Next/Back
+        let currentStepIndex = -1;
+        let isPaused = true;
+        let animationTimer = null;
+
+        const visualizer = document.getElementById('visualizer');
+        const speedRange = document.getElementById('speedRange');
+
+        /**
+         * Tạo danh sách tất cả các bước của Selection Sort ngay từ đầu.
+         * Điều này giúp việc "Quay lại bước trước" cực kỳ mượt mà.
+         */
+        function generateSortingHistory(inputArr) {
+            let arr = [...inputArr];
+            let n = arr.length;
+            let steps = [];
+            let comps = 0;
+            let swaps = 0;
+
+            // Bước khởi đầu
+            steps.push(createState(arr, -1, -1, -1, -1, -1, 0, 0, 0, 0));
+
+            for (let i = 0; i < n - 1; i++) {
+                let minIdx = i;
+                // Bắt đầu vòng lặp ngoài
+                steps.push(createState(arr, i, -1, minIdx, -1, -1, comps, swaps, 1, i + 1));
+
+                for (let j = i + 1; j < n; j++) {
+                    comps++;
+                    // Bước so sánh
+                    steps.push(createState(arr, i, j, minIdx, -1, -1, comps, swaps, 2, i + 1));
+                    steps.push(createState(arr, i, j, minIdx, -1, -1, comps, swaps, 3, i + 1));
+
+                    if (arr[j] < arr[minIdx]) {
+                        minIdx = j;
+                        // Cập nhật min_idx mới
+                        steps.push(createState(arr, i, j, minIdx, -1, -1, comps, swaps, 4, i + 1));
+                    }
+                }
+
+                // Trước khi hoán đổi
+                steps.push(createState(arr, i, -1, minIdx, i, minIdx, comps, swaps, 5, i + 1));
+                
+                if (minIdx !== i) {
+                    swaps++;
+                    [arr[i], arr[minIdx]] = [arr[minIdx], arr[i]];
+                }
+                
+                // Sau khi hoán đổi (hoặc không)
+                steps.push(createState(arr, i, -1, -1, -1, -1, comps, swaps, -1, i + 1));
+            }
+
+            // Trạng thái hoàn tất
+            steps.push(createState(arr, -1, -1, -1, -1, -1, comps, swaps, -1, n, true));
+            return steps;
+        }
+
+        /**
+         * Tạo đối tượng lưu trữ trạng thái tại một thời điểm
+         */
+        function createState(arr, i, j, minIdx, sA, sB, comps, swaps, line, iter, done = false) {
+            return {
+                array: [...arr],
+                i, j, minIdx,
+                swapA: sA, swapB: sB,
+                comparisons: comps,
+                swaps: swaps,
+                activeLine: line,
+                iteration: iter,
+                isDone: done
+            };
+        }
+
+        /**
+         * VẼ GIAO DIỆN DỰA TRÊN TRẠNG THÁI
+         */
+        function renderStep(index) {
+            if (index < 0 || index >= history.length) return;
+            
+            const state = history[index];
+            visualizer.innerHTML = '';
+            
+            const maxVal = Math.max(...state.array, 1);
+
+            state.array.forEach((val, idx) => {
+                const bar = document.createElement('div');
+                bar.className = 'bar';
+                bar.style.height = `${(val / maxVal) * 90}%`;
+                bar.innerText = val;
+
+                // Logic tô màu
+                let color = 'var(--default)';
+                
+                // Nếu là phần tử đã sắp xếp
+                if (idx < state.iteration - 1 || state.isDone) {
+                    color = 'var(--success)';
+                }
+                
+                if (idx === state.i) color = 'var(--primary)';
+                if (idx === state.j) color = 'var(--secondary)';
+                if (idx === state.minIdx) color = 'var(--accent)';
+                if (idx === state.swapA || idx === state.swapB) color = 'var(--danger)';
+
+                bar.style.backgroundColor = color;
+                visualizer.appendChild(bar);
+            });
+
+            // Cập nhật thống kê
+            document.getElementById('statComparisons').innerText = state.comparisons;
+            document.getElementById('statSwaps').innerText = state.swaps;
+            document.getElementById('statIteration').innerText = `${state.iteration} / ${originalArray.length}`;
+
+            // Cập nhật mã giả
+            document.querySelectorAll('.code-line').forEach(el => el.classList.remove('active'));
+            if (state.activeLine !== -1) {
+                document.getElementById(`pseudo-${state.activeLine}`).classList.add('active');
+            }
+        }
+
+        /**
+         * CÁC HÀM ĐIỀU KHIỂN
+         */
+
+        function startSorting() {
+            if (history.length === 0) generateRandomArray();
+            isPaused = false;
+            document.getElementById('startBtn').disabled = true;
+            document.getElementById('pauseBtn').innerText = "Tạm dừng";
+            autoPlay();
+        }
+
+        function autoPlay() {
+            if (isPaused || currentStepIndex >= history.length - 1) {
+                if (currentStepIndex >= history.length - 1) {
+                    document.getElementById('startBtn').disabled = false;
+                }
+                return;
+            }
+            stepForward();
+            // Tốc độ nghịch đảo với giá trị slider (giá trị càng cao chạy càng nhanh)
+            const delay = 1050 - speedRange.value;
+            animationTimer = setTimeout(autoPlay, delay);
+        }
+
+        function togglePause() {
+            isPaused = !isPaused;
+            document.getElementById('pauseBtn').innerText = isPaused ? "Tiếp tục" : "Tạm dừng";
+            if (!isPaused) autoPlay();
+        }
+
+        function stepForward() {
+            if (currentStepIndex < history.length - 1) {
+                currentStepIndex++;
+                renderStep(currentStepIndex);
+            }
+        }
+
+        function stepBackward() {
+            isPaused = true;
+            document.getElementById('pauseBtn').innerText = "Tiếp tục";
+            if (currentStepIndex > 0) {
+                currentStepIndex--;
+                renderStep(currentStepIndex);
+            }
+        }
+
+        function resetSort() {
+            isPaused = true;
+            clearTimeout(animationTimer);
+            currentStepIndex = 0;
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('pauseBtn').innerText = "Tạm dừng";
+            renderStep(0);
+        }
+
+        function generateRandomArray() {
+            const size = window.innerWidth < 600 ? 8 : 15;
+            originalArray = Array.from({length: size}, () => Math.floor(Math.random() * 90) + 10);
+            initSimulation();
+        }
+
+        function handleCustomInput() {
+            const val = document.getElementById('arrayInput').value;
+            if (!val) return;
+            originalArray = val.split(',').map(x => parseInt(x.trim())).filter(x => !isNaN(x));
+            if (originalArray.length > 0) initSimulation();
+        }
+
+        function initSimulation() {
+            history = generateSortingHistory(originalArray);
+            currentStepIndex = 0;
+            isPaused = true;
+            clearTimeout(animationTimer);
+            document.getElementById('startBtn').disabled = false;
+            renderStep(0);
+        }
+
+        // Khởi tạo ứng dụng
+        window.onload = generateRandomArray;
+    </script>
+</body>
+</html>
